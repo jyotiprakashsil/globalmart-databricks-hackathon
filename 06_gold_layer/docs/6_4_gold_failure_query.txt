@@ -1,0 +1,166 @@
+The following table shows actual queries the business team runs frequently, organized by which business failure they address:
+
+1. Revenue Audit Failure
+----------------------------------------------
+1.1 Top Products by Quarterly Revenue
+Query:
+
+SELECT p.product_name, p.category, d.year, d.quarter,
+       SUM(f.sales_amount) AS revenue
+FROM fact_sales f
+JOIN dim_product p ON f.product_key = p.product_key
+JOIN dim_date d ON f.order_date_key = d.date_key
+WHERE d.quarter = 1
+GROUP BY p.product_name, p.category, d.year, d.quarter
+ORDER BY revenue DESC;
+
+What it measures: Top-performing products by quarterly revenue
+Why precompute: 4-table join + aggregation, historical data static
+-----------------------------
+1.2 Profitability per Customer (Segment × Region)
+Query:
+SELECT c.customer_segment, r.region_name,
+       SUM(f.profit_amount) / COUNT(DISTINCT c.customer_key) AS profit_per_customer
+FROM fact_sales f
+JOIN dim_customer c ON f.customer_key = c.customer_key
+JOIN dim_region r ON f.region_key = r.region_key
+GROUP BY c.customer_segment, r.region_name;
+
+What it measures: Profit per customer across segments and regions
+Why precompute: Multi-dimensional aggregation, used in reports
+------------------------------
+1.3 Monthly Revenue Trend by Region
+Query:
+SELECT d.year, d.month, r.region_name,
+       SUM(f.sales_amount) AS monthly_revenue,
+       COUNT(DISTINCT f.order_id) AS order_count
+FROM fact_sales f
+JOIN dim_date d ON f.order_date_key = d.date_key
+JOIN dim_region r ON f.region_key = r.region_key
+GROUP BY d.year, d.month, r.region_name
+ORDER BY d.year, d.month;
+
+What it measures: Monthly revenue & orders by region
+Why precompute: Core KPI, incremental-friendly
+---------------------------
+1.4 Average Discount by Customer Segment
+Query:
+SELECT c.customer_segment,
+       AVG(f.discount_amount) AS avg_discount,
+       SUM(f.discount_amount) / SUM(f.sales_amount) * 100 AS discount_pct
+FROM fact_sales f
+JOIN dim_customer c ON f.customer_key = c.customer_key
+GROUP BY c.customer_segment;
+
+What it measures: Discount trends per segment
+Why precompute: Low cardinality, frequent usage
+--------------------------------------------------------------------------
+2. Return Fraud Detection
+2.1 Vendor Return Rate
+Query:
+SELECT v.vendor_name,
+       COUNT(DISTINCT fs.order_id) AS total_sales,
+       COUNT(DISTINCT fr.order_id) AS total_returns,
+       ROUND(COUNT(DISTINCT fr.order_id) * 100.0 /
+             COUNT(DISTINCT fs.order_id), 2) AS return_rate_pct
+FROM dim_vendor v
+LEFT JOIN fact_sales fs ON v.vendor_key = fs.vendor_key
+LEFT JOIN fact_returns fr ON v.vendor_key = fr.vendor_key
+GROUP BY v.vendor_name
+ORDER BY return_rate_pct DESC;
+
+What it measures: Vendor return %
+Why precompute: Expensive cross-fact join
+--------------------------------
+2.2 Customer Return History & Lifetime Value
+Query:
+
+SELECT c.customer_name, c.customer_segment,
+       COUNT(DISTINCT fs.order_id) AS orders_placed,
+       COUNT(DISTINCT fr.order_id) AS orders_returned,
+       SUM(fs.profit_amount) - COALESCE(SUM(fr.refund_amount), 0) AS lifetime_value
+FROM dim_customer c
+LEFT JOIN fact_sales fs ON c.customer_key = fs.customer_key
+LEFT JOIN fact_returns fr ON c.customer_key = fr.customer_key
+GROUP BY c.customer_name, c.customer_segment
+HAVING COUNT(DISTINCT fr.order_id) > 0
+ORDER BY orders_returned DESC;
+
+What it measures: Customer return behavior + CLV
+Why precompute: Customer-level cross-fact aggregation
+---------------------------------------
+2.3 Return Volume Trend by Region
+Query:
+
+SELECT d.year, d.month, r.region_name,
+       COUNT(*) AS return_count,
+       SUM(fr.refund_amount) AS total_refunds
+FROM fact_returns fr
+JOIN dim_date d ON fr.return_date_key = d.date_key
+JOIN dim_region r ON fr.region_key = r.region_key
+GROUP BY d.year, d.month, r.region_name
+ORDER BY d.year DESC, d.month DESC;
+
+What it measures: Return trends over time
+Why precompute: Frequent time-series query
+------------------------------
+
+2.4 Return Reasons by Category
+Query:
+SELECT p.category, fr.return_reason,
+       COUNT(*) AS return_count,
+       SUM(fr.refund_amount) AS refund_total
+FROM fact_returns fr
+JOIN dim_product p ON fr.product_key = p.product_key
+GROUP BY p.category, fr.return_reason
+ORDER BY return_count DESC;
+
+What it measures: Common return reasons
+Why precompute: Low cardinality aggregation
+-----------------------------------------------------------------------
+3. Inventory Blindspot
+3.1 Product Performance by Region
+Query:
+SELECT p.product_name, p.category, r.region_name,
+       SUM(f.quantity) AS units_sold,
+       SUM(f.sales_amount) AS revenue,
+       SUM(f.profit_amount) AS profit
+FROM fact_sales f
+JOIN dim_product p ON f.product_key = p.product_key
+JOIN dim_region r ON f.region_key = r.region_key
+WHERE p.is_current = TRUE
+GROUP BY p.product_name, p.category, r.region_name
+ORDER BY revenue DESC;
+
+What it measures: Product sales performance
+Why precompute: High cardinality aggregation
+---------------------------
+
+3.2 Current Order Status by Region
+Query:
+SELECT r.region_name, f.order_status,
+       COUNT(DISTINCT f.order_id) AS order_count,
+       SUM(f.sales_amount) AS revenue
+FROM fact_sales f
+JOIN dim_region r ON f.region_key = r.region_key
+JOIN dim_date d ON f.order_date_key = d.date_key
+WHERE d.year = YEAR(CURRENT_DATE())
+  AND d.month = MONTH(CURRENT_DATE())
+GROUP BY r.region_name, f.order_status;
+What it measures: Operational order status
+Why precompute: Near real-time requirement
+
+---------------------------
+3.3 Customer Lifetime Value (CLV)
+Query:
+SELECT c.customer_name,
+       SUM(fs.profit_amount) - COALESCE(SUM(fr.refund_amount), 0) AS customer_lifetime_value,
+       COUNT(DISTINCT fs.order_id) AS total_orders
+FROM dim_customer c
+LEFT JOIN fact_sales fs ON c.customer_key = fs.customer_key
+LEFT JOIN fact_returns fr ON c.customer_key = fr.customer_key
+GROUP BY c.customer_name
+ORDER BY customer_lifetime_value DESC;
+
+What it measures: Customer lifetime value
+Why precompute: Standard KPI, cross-fact calculation

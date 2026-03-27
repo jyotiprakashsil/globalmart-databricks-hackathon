@@ -1,0 +1,54 @@
+1. What 5 rules did you implement, and what weight did you assign each? Justify the weighting — why does the rule_no_matching_order rule carry the most signal?
+- Rules & Weights
+Rule 1: High Frequency Returner (≥5 returns) - 25 points Threshold set at 95th percentile from data analysis (only 5% of customers exceed this). Indicates potential serial abuse but could have innocent explanations like quality issues or business purchases.
+
+Rule 2: High Value Returner (Total refunds ≥$1,500) - 25 points
+Set above P95 ($1,386) to capture top 5% of refund amounts. High dollar impact but could be legitimate for business customers or expensive product categories.
+
+Rule 3: Recent Return Surge (≥3 returns in last 60 days) - 20 points Concentrated recent activity suggests intentional pattern rather than sporadic behavior. Time-based clustering is a strong fraud indicator but lower weight since it could be a bad product batch.
+
+Rule 4: High-Value Individual Return (Any return ≥$450) - 15 points P90 threshold for single transactions. Targets high-ticket fraud but lower weight since expensive items legitimately get returned (electronics, furniture).
+
+Rule 5: Vague Reason Pattern (>70% returns are "Changed Mind"/"Not Satisfied") - 15 points Lacks specific defect claims making it harder to verify legitimacy. Lower weight because honest dissatisfaction exists, though pattern abuse is common.
+
+Rule 6: Cross-Region Returner (Returns from 2+ regions) - 10 points Indicates account sharing or fraud ring activity. Lowest weight among behavioral rules since travelers and relocated customers legitimately show this pattern.
+
+Rule 7: No Matching Order (Return without purchase record) - 40 points (HIGHEST)
+
+Why "No Matching Order" Carries the Most Signal
+Unambiguous Fraud: All other rules have innocent explanations (quality issues, business use, honest dissatisfaction), but returning something you never purchased is nearly impossible to explain legitimately. This directly indicates receipt fraud, stolen credentials, or fabricated return documentation.
+
+Direct 100% Loss: Fraudster receives refund without ever making a purchase—pure revenue loss with no offsetting sale and no product recovery. Bypasses normal authorization workflows and exploits system gaps between regional systems.
+
+Organized Crime Indicator: Unlike opportunistic abuse (returning used items), unmatched orders signal sophisticated fraud rings using stolen receipts or forged documentation. This qualitative difference justifies the 40-point weight—highest of all rules and alone can push a customer near the 50-point flagging threshold.
+
+2. At what anomaly score threshold did you decide a customer is worth flagging? How did you arrive at that number? What happens to the returns team's workload if you lower the threshold by 10 points?
+
+Threshold: ≥50 Points
+How the Threshold Was Decided
+Data-driven approach: With 290 customers analyzed, the 50-point threshold flags 6 customers (2.1% flag rate), which matches the stated business capacity for manual investigation. The threshold ensures only customers triggering 2+ high-weight rules get flagged (e.g., High Frequency + High Value = 50 points, or No Matching Order alone = 40 points + any other rule).
+
+Balanced design: 50 points is one-third of the max possible score (150), ensuring only genuinely anomalous patterns trigger investigation. It requires either the strongest single rule (No Matching Order at 40) plus one additional signal, or multiple moderate violations indicating systemic abuse.
+
+Impact of Lowering to 40 Points
+Workload explosion: Lowering to 40 would flag customers triggering just the "No Matching Order" rule alone (40 points) OR two moderate rules like High Frequency (25) + High Single Return (15) = 40 points. This would capture single-rule violations that could have innocent explanations (one expensive return, business customer patterns).
+
+False positive risk increases dramatically: At 40 points, you'd flag customers with combinations like "High Value Returner (25) + High Single Return (15) = 40" — which could legitimately be a business customer returning expensive electronics. The 50-point threshold ensures multiple fraud signals must align before triggering investigation, reducing noise for the returns team who already handle 40-60 daily requests.
+
+Estimated impact: Without seeing the 40-49 score distribution, but based on rule combinations, lowering to 40 could double or triple the flag rate (from 2.1% to 4-6%), meaning the returns team would investigate 2-4 additional cases daily — many of which would be false positives from legitimate business patterns.
+
+3. How many customers in your dataset were flagged? Is that number realistic for a fraud investigation team to handle daily?
+
+Flagged Customers: 6 out of 290 (2.1% Flag Rate)
+Realistic Daily Workload: Yes — with a 2.1% flag rate applied to 40-60 daily return requests, the team would investigate 1-2 cases per day (60 returns × 2.1% = 1.26 cases). This is highly manageable and allows thorough investigation of each flagged customer rather than overwhelming the team with false positives, while still catching the highest-risk patterns that contribute to the $2.3M annual fraud loss.
+
+4.For your highest-scoring customer, paste the full investigation brief the LLM generated. Does it accurately reflect the rules violated? Does it give the returns manager a clear first action?
+
+Customer: BP-11185 - Ben Peterman
+Anomaly Score: 65/150
+Rules Violated: High Frequency Returner, High Value Returner, High-Value Individual Return
+
+Analysis
+Brief Generation Failed: The highest-scoring customer's brief was truncated to only 61 characters, showing "[Brief generation incomplete - only 61 characters returned. Manual review needed.]". This is a critical failure — 4 out of 6 flagged customers (67%) had the same truncation issue, receiving only 61-82 character error messages instead of actionable investigation briefs.
+
+Root Cause: The response parser is likely filtering out the actual content because it contains "reasoning" artifacts from the model's structured JSON response format. The model returns [{"type": "reasoning", "summary": [...]}, {"type": "text", "text": "..."}], and when the text block is missing or malformed, the parser returns an error message instead of attempting fallback extraction. Fix needed: Increase max_tokens from 1000 to 1500, add retry logic for short responses, and improve the parser to extract text even when JSON structure is slightly malformed.

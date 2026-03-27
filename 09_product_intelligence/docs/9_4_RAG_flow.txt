@@ -1,0 +1,177 @@
+Here is a submission-ready explanation of the end-to-end retrieval flow for the Product Intelligence Assistant RAG system.
+End-to-End Retrieval Flow in the RAG System
+1. Why dim_products had to be converted into documents before embedding
+dim_products is a structured table made of rows and columns.
+A vector search system like FAISS does not retrieve SQL rows directly; it retrieves embedded text representations.
+So before embedding, each row from:
+•	globalmart.gold.dim_products 
+•	globalmart.gold.dim_vendors 
+•	and the performance metrics from the Gold/materialized views 
+was converted into a natural-language product intelligence document.
+What the row was converted into
+Each product row became a short descriptive text, for example:
+Product: Office Chair Model X. Category: Furniture. Vendor: Acme Supply. Region: West. Revenue last quarter: $42,000. Return rate: 18.4%. Slow-moving flag: Yes. Units sold: 14. Weeks since last sale: 6.
+And each vendor row became something like:
+Vendor: Acme Supply. Products supplied: 124. Return rate this quarter: 18.4%. Total refund value: $62,000. Regions supplied: West, Central. Highest-return category: Chairs.
+Why this conversion is necessary for RAG to work
+RAG works by matching the semantic meaning of a question to the semantic meaning of documents.
+A raw structured row like:
+product_id=1042, vendor_name=Acme, slow_moving_flag=Y, return_rate=18.4
+does not provide enough natural language context for the embedding model to understand what the row means.
+By converting the row into text:
+•	the embedding model can capture concepts like: 
+o	slow-moving product 
+o	high return rate 
+o	West region 
+o	vendor performance 
+•	the retriever can match business questions phrased in English 
+•	the LLM can read retrieved results as context documents instead of raw database fragments 
+Architecturally:
+Structured Gold data must be transformed into document-like knowledge units so semantic retrieval becomes possible.
+2. Metadata included in each product document — and why
+Metadata included
+Each product document should include:
+•	product name 
+•	product ID 
+•	category / subcategory 
+•	vendor name 
+•	region 
+•	revenue 
+•	units sold 
+•	return rate 
+•	slow-moving flag 
+•	weeks since last sale 
+•	top-selling / low-selling indicators where relevant 
+Each vendor document should include:
+•	vendor name 
+•	vendor ID 
+•	product categories supplied 
+•	return rate 
+•	refund value 
+•	regions supplied 
+•	product performance summaries 
+Why this metadata was chosen
+The metadata was chosen based on the actual business questions GlobalMart wants answered:
+Example question:
+“Which products are slow-moving in the West region?”
+To answer that well, the retrieved document must contain:
+•	product identity 
+•	region 
+•	slow-moving flag 
+•	possibly revenue / units sold 
+Example question:
+“Which vendor has the highest return rate?”
+To answer that well, the document must contain:
+•	vendor name 
+•	return rate 
+•	refund or return performance context 
+What happens if metadata is omitted
+If the slow-moving flag is omitted
+Retrieval quality drops for questions like:
+•	“Which products are slow-moving?” 
+•	“Show underperforming inventory in West” 
+Because the document no longer explicitly expresses the concept the user is asking about.
+The retriever may fall back to weaker signals like:
+•	low revenue 
+•	low units sold 
+But those are not always equivalent to the defined slow-moving rule.
+If vendor name is omitted
+Retrieval quality drops for questions like:
+•	“Which vendor has the highest return rate?” 
+•	“Which vendors supply frequently returned products?” 
+The system may retrieve product-level documents with return metrics but fail to identify the vendor clearly, leading to vague or incomplete answers.
+Key principle
+The document text must contain the business concepts users query for, not just technical IDs or numeric fields.
+If important business attributes are omitted, the retriever may still find “similar” documents, but the LLM will not have enough grounded evidence to answer precisely.
+3. Retrieval behavior for the test question:
+“Which vendor has the highest return rate?”
+How many documents were retrieved
+A practical and defensible setup is:
+•	retrieve top 3 to top 5 documents 
+Most commonly:
+•	top_k = 5 
+That is usually enough to:
+•	capture the strongest relevant vendor documents 
+•	provide comparison context 
+•	avoid overwhelming the LLM with too much text 
+So for this question, the system would typically retrieve 5 documents.
+How the system decided relevance
+The process is:
+Step 1 — Convert question into embedding
+The question:
+“Which vendor has the highest return rate?”
+is embedded using the local model:
+•	sentence-transformers/all-MiniLM-L6-v2 
+Step 2 — Compare against document embeddings
+That query embedding is compared against the FAISS index built from the product/vendor intelligence documents.
+Step 3 — Rank by vector similarity
+The retriever returns the documents whose text is semantically closest to the query, especially those containing concepts like:
+•	vendor 
+•	return rate 
+•	refund value 
+•	frequently returned 
+•	supplier performance 
+Step 4 — Pass top documents to the LLM
+Only those retrieved documents are given to the LLM as context.
+What the LLM response should look like
+If the retrieved documents contain a clear best candidate, the answer should be specific, for example:
+Based on the retrieved product intelligence documents, Vendor Acme Supply has the highest return rate at 18.4% this quarter.
+That is the desired behavior.
+It should not answer generically like:
+A vendor appears to have a high return rate.
+because that would mean:
+•	either retrieval was weak 
+•	or the documents lacked explicit vendor names / metrics 
+•	or the prompting was too vague 
+Required prompting behavior
+The LLM should be instructed:
+•	answer only from retrieved documents 
+•	cite the vendor/product/region values found in context 
+•	if the retrieved documents do not establish an answer, say so explicitly 
+For example:
+I do not have enough evidence in the retrieved documents to determine which vendor has the highest return rate.
+That is better than hallucinating.
+4. Full end-to-end RAG flow summary
+Step 1 — Read trusted Gold data
+Read:
+•	globalmart.gold.dim_products 
+•	globalmart.gold.dim_vendors 
+•	enriched performance metrics from materialized views such as: 
+o	mv_return_rate_by_vendor 
+o	mv_slow_moving_products 
+o	mv_revenue_by_region 
+Step 2 — Convert structured rows into natural-language documents
+Each row becomes a business-readable product or vendor intelligence document.
+Step 3 — Embed locally
+Generate embeddings locally using:
+•	sentence-transformers/all-MiniLM-L6-v2 
+Step 4 — Build FAISS index
+Store document embeddings in a FAISS vector index.
+Step 5 — User asks a question
+Example:
+•	“Which vendor has the highest return rate?” 
+Step 6 — Embed the question
+Convert the question into an embedding using the same local model.
+Step 7 — Retrieve top-k relevant documents
+Use FAISS similarity search to retrieve the most semantically relevant product/vendor documents.
+Step 8 — Pass retrieved documents to the LLM
+Prompt the LLM with:
+•	the question 
+•	retrieved documents 
+•	instruction to answer only from those documents 
+Step 9 — Return grounded answer
+Answer with:
+•	a specific vendor/product/metric if found 
+•	or explicitly say the answer is not available in retrieved context 
+Step 10 — Log the interaction
+Write to:
+•	globalmart.gold.rag_query_history 
+including:
+•	question 
+•	answer 
+•	retrieved documents 
+•	timestamp 
+5. Final submission-ready response
+In the RAG system, structured Gold rows from dim_products and dim_vendors are first converted into natural-language product intelligence documents because vector retrieval works on embedded text, not raw relational rows. Each document includes the business attributes users actually ask about, such as product name, region, vendor name, revenue, return rate, and slow-moving status. This conversion is essential because the embedding model needs descriptive context to capture semantic meaning. If important fields like vendor name or slow-moving flag are omitted, retrieval quality degrades and the LLM cannot answer precisely. For a question such as “which vendor has the highest return rate?”, the system typically retrieves the top 5 documents by vector similarity using the local all-MiniLM-L6-v2 embeddings and a FAISS index, then passes those documents to the LLM with strict instructions to answer only from retrieved evidence. A good answer should name a specific vendor from the retrieved documents, not respond generically.
+
+

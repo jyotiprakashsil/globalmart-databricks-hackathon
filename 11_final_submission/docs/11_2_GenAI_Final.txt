@@ -1,0 +1,23 @@
+1. Looking across all the Gen AI use cases you built, answer the following:
+
+All four use cases use the same databricks-gpt-oss-20b model. But the prompt design is completely different for each. Pick two use cases and explain: what made you structure the prompt differently, and how did you know your prompt was working correctly?
+
+Key differences:
+
+DQ Audit Reporter uses a 3-part structured output format (What happened → Business impact → Action) with temperature 0.3 for balanced explanation creativity. Validation checked for complete sections and audit-appropriate language.
+
+RAG Product Intelligence uses 5 explicit constraints and strict grounding requirements with temperature 0.2 for factual accuracy. Validation tested unanswerable questions to verify the model says "I don't have information" instead of hallucinating, and checked that answers cite specific product IDs from retrieved documents.
+
+The prompts differ because the tasks differ: one translates technical→business (needs flexibility), the other answers questions from a knowledge base (needs strict grounding to prevent
+
+2. The _extract_text() response parser is the same piece of code across all use cases. Why is a parser needed at all? What would happen in each use case if you returned the raw LLM response without parsing?
+
+The parser extracts only the final answer text from databricks-gpt-oss-20b's structured JSON response [{"type": "reasoning", ...}, {"type": "text", ...}]. Without it, all use cases would show verbose internal reasoning chains before the actual answer — making DQ audit reports unprofessional for finance teams, RAG answers cluttered for merchandising, and executive summaries diluted with technical analysis steps instead of clean strategic insights.
+
+3. UC2 uses rule-based scoring to detect fraud, and UC1 uses the LLM to explain DQ issues. Both could theoretically be done with the LLM alone — you could ask the LLM to "look at this return history and decide if it is suspicious." Why is it better to use rules for detection and LLM for explanation rather than using the LLM for both?
+
+Rule-based fraud detection is deterministic and auditable — the same customer data always produces the same score, and you can trace exactly why someone was flagged (e.g., "return_rate > 30% AND total_refunds > $5000"), which is critical for compliance and legal disputes. LLMs are probabilistic and could flag different customers on different runs, making them unsuitable for high-stakes decisions. However, LLMs excel at natural language translation for explanations, where slight wording variations are acceptable and their strength (converting technical jargon → plain language) adds value without risking inconsistent classifications.
+
+4. If GlobalMart moved to production and needed to run these use cases daily on new data, which use case would require the most redesign — and why?
+
+The Product Intelligence Assistant (RAG) needs the most redesign because it currently rebuilds the entire FAISS index in-memory from scratch on every run, which doesn't scale to production volumes (millions of products) or handle incremental updates. For daily production runs, it would need migration to Databricks Vector Search with incremental indexing (only embed new/changed products), index versioning, and proper update/deletion handling — a complete architecture shift from ephemeral in-memory to managed vector store.

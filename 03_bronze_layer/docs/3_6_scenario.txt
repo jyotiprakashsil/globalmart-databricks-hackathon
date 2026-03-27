@@ -1,0 +1,3 @@
+1. The pipeline will complete successfully and the "Birth Date" column will be preserved
+2. Current code uses a schema-flexible pattern. Auto Loader's addNewColumns mode ensures new columns are detected and included in the schema
+3. Handle schema evolution - Auto Loader addNewColumns mode

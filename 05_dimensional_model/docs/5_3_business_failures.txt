@@ -1,0 +1,11 @@
+1. 4 tables via star schema: fact_sales (center, contains sales_amount measure + FKs) → INNER JOIN dim_customer on customer_key (gets customer_segment attribute), INNER JOIN dim_region on region_key (gets region_name), INNER JOIN dim_date on order_date_key (filters WHERE year=2018 AND quarter=3).
+
+Aggregation logic: Groups by customer_segment + region_name, sums sales_amount to calculate total revenue per combination, orders descending to show highest-revenue segment-region first (Cell 2 has the results ready to view).
+
+2. 4 INNER JOINs from fact to dimensions: fact_sales (center) joins to dim_customer using f.customer_key = c.customer_key, dim_region using f.region_key = r.region_key, and dim_date using f.order_date_key = d.date_key (all surrogate integer keys).
+
+Join pattern: Classic star schema where fact table contains foreign keys (customer_key, region_key, order_date_key) that reference surrogate primary keys in dimension tables (customer_key, region_key, date_key), enabling filtering (WHERE year=2018 AND quarter=3) and grouping (GROUP BY customer_segment, region_name) without touching the fact table's grain.
+
+3. Product-level return analysis is broken: When orders have multiple products, fact_returns attributes the return to only the first product (not the actual returned item), so questions like "Which products have the highest return rate?" or "Which vendor's products are most defective?" produce inaccurate results.
+
+Root cause: bronze_returns lacks a product_id column to identify which specific product was returned, and silver_order_items is empty (100% NULL product_id in bronze_orders), preventing accurate product-level return attribution needed for quality/fraud analysis.

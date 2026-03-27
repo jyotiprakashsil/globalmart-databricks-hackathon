@@ -1,0 +1,66 @@
+1. Full Executive Summary (Revenue Performance Domain)
+----------------------------------------------------------------------
+**Executive Summary**
+
+1. **Revenue Growth** – GlobalMart's revenue surged from $3,402.43 in 2016 to 
+   $147,293.67 in 2017 (a 4,233% jump) and then grew another 54% to $227,947.13 
+   in 2018, confirming a strong upward trajectory.
+
+2. **Profit Margin** – After a loss‑heavy 2016 (-$1,703.54, –50.07% margin), 
+   the company rebounded to a 10.87% margin in 2017 and further improved to 
+   14.24% in 2018, indicating effective cost control and pricing strategies.
+
+3. **Order Volume & Avg. Order Value** – Orders increased from 6 in 2016 to 
+   600 in 2017 and 708 in 2018, while the average order value fell from $283.54 
+   to $201.77 in 2017, then rebounded to $247.50 in 2018, showing that volume 
+   gains offset the dip in unit economics.
+
+4. **Actionable Recommendation** – To sustain growth, launch a tiered loyalty 
+   program that rewards repeat purchases with incremental discounts and exclusive 
+   offers; this can lift the average order value by ~10% (≈$25) while preserving 
+   the improved 14% margin, thereby driving both revenue and profitability.
+   
+---------------
+2. AI_QUERY() Demonstration Results
+Demo 1: Vendor Quality Alert (ai_query() in SQL)
+
+**Executive Assessment**
+
+The vendor return rates reveal a significant quality and reliability gap: 
+Johnsons Logistics leads with a 29.2% refund rate, followed by Seaborne Ltd 
+(23.4%), Voyage Enterprises (21.0%), and Velocity Logistics (20.5%). These 
+figures suggest systemic issues in product handling, packaging integrity, or 
+shipment accuracy across all four suppliers, with Johnsons exhibiting the most 
+acute problem. 
+
+Immediate actions should include a comprehensive audit of each vendor's quality 
+control processes, coupled with a mandatory corrective action plan that sets 
+clear, measurable targets and a timeline for improvement. Additionally, we 
+should implement a tiered penalty structure—such as reduced payment terms or 
+performance-based rebates—to incentivize rapid remediation, and begin exploring 
+alternative logistics partners to mitigate future risk.
+SQL Function Used: ai_query('databricks-gpt-oss-20b', <prompt>)
+Domain: Vendor Return Rate Analysis
+------------
+Demo 2: Slow-Moving Inventory Analysis (ai_query() in SQL)
+Executive Summary:
+
+The slow‑moving inventory analysis shows that a majority of each footwear 
+category is stagnant—Men's shoes have 64.9% of SKUs (120/185) idle for 90+ 
+days, Women's shoes 61.6% (77/125), and Athletic footwear 64.9% (24/37). While 
+the total sales figures for each category are not provided, the high proportion 
+of dormant stock signals a mismatch between assortment, pricing, and consumer 
+demand.
+
+To accelerate turnover, a targeted clearance strategy should be launched: deep 
+markdowns on the slowest‑selling 20–30% of each category, coupled with bundle 
+offers (e.g., "buy one, get one 30% off") to move inventory in pairs or sets. 
+Complementary merchandising tactics include rotating high‑margin, fast‑moving 
+items into prominent shelf space, updating product imagery to highlight new 
+styles, and leveraging data‑driven replenishment to reduce future overstock. 
+Finally, consider a phased phase‑out of the most stagnant SKUs, reallocating 
+shelf and marketing budget to high‑velocity products that drive margin and 
+customer engagement.
+
+SQL Function Used: ai_query('databricks-gpt-oss-20b', <prompt>)
+Domain: Slow-Moving Inventory Management

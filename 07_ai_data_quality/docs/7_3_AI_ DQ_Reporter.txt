@@ -1,0 +1,14 @@
+1. Quarantine Tables & Issue Types
+Source Table: globalmart.silver.silver_quality_violations — found 0 live violations, so created 4 sample violations for demonstration.
+
+Issue Types: NULL_CHECK_customer_email (45 records from raw_customers), NEGATIVE_VALUE_CHECK_sales_amount (28 records from raw_orders), INVALID_SEGMENT_customer_segment (67 records from raw_customers), and MISSING_REQUIRED_FIELD_customer_id (92 records from raw_orders). All violations were grouped by entity/field/issue type before AI processing.
+
+2. Prompt Structure
+The prompt uses a WHAT/WHY/RISK framework with concrete examples for each section (e.g., "45 customer records contain null email addresses", "Negative amounts would corrupt revenue calculations", "Monthly revenue reconciliation at risk").
+
+Context provided: entity name (Customers/Orders), field affected (customer_email, sales_amount), issue type (Null Check, Negative Value), exact record count (45, 28, 67, 92), and a sample rejected record JSON — this forces the LLM to generate specific explanations with actual counts, field names, and business impacts rather than generic warnings.
+
+3. LLM Explanation Analysis
+Explanation 1 (Negative Sales): Names field (CHECK_sales_amount), count (28), value range (-$50 to -$500), and specific risks (monthly revenue reconciliation, misstated revenue figures, external audit compliance) — excellent quality.
+
+Explanation 2 (Missing Customer IDs): Truncated to just "**WHAT" — likely caused by insufficient max_tokens=450 or response parsing failure. Fix: Increase max_tokens to 600, add validation to retry if len(explanation) < 100, and clean field names before passing to prompt (remove "FIELD_" prefix).

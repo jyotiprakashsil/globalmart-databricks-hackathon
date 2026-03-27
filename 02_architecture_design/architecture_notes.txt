@@ -1,0 +1,122 @@
+
+1.3--------------------------------------------------------
+The Databricks component is Delta Live Tables (DLT), 
+now part of Lakeflow Declarative Pipelines, using pipeline-defined expectations and quarantine handling. 
+It sits between the Bronze and Silver layers in the architecture. 
+At this stage, raw ingested records are validated and standardized: 
+- clean records continue into Silver,
+- failed records are preserved in a separate quarantine table for investigation,
+- and the pipeline continues processing without stopping.
+
+1.4------------------------------------------------------------
+The Databricks component is Unity Catalog. 
+It provides the unified governance layer for file storage, access control, discoverability, and lineage. In this architecture, raw CSV and JSON files are stored in Unity Catalog Volumes, while Bronze, Silver, and Gold Delta tables are registered under Unity Catalog schemas. 
+Unity Catalog enforces role-based access so teams like Finance can access Gold tables without seeing raw files, and it provides end-to-end lineage so any revenue figure in the final audit report can be traced back to the exact source file.
+
+Unity Catalog provides the single governance layer that brings together:
+
+cataloging and discoverability
+teams can see what tables, views, volumes, and schemas exist
+access control
+permissions can be granted by layer, so Finance can access Gold tables but not raw Bronze files
+data lineage
+teams can trace a final metric or table back through Gold → Silver → Bronze → source file
+
+That makes it the right control plane for GlobalMart’s requirement that raw files be discoverable, governed, and traceable under one architecture.
+
+Unity Catalog sits as the cross-layer governance foundation across the entire platform.
+
+In the architecture:
+- Raw files are stored in Unity Catalog Volumes
+- Bronze, Silver, and Gold Delta tables are registered in Unity Catalog schemas
+- Access policies are enforced through Unity Catalog grants
+- Lineage is captured across transformations and downstream tables.
+
+Position in the architecture
+Source Files
+           ↓
+Unity Catalog Volumes (governed raw storage)
+           ↓
+Bronze Tables
+           ↓
+Silver Tables
+           ↓
+Gold Tables
+           ↓
+Serving Layer (SQL / Genie / GenAI)
+           ↑
+Unity Catalog governs all layers:
+   storage + permissions + lineage + discoverability
+1.5------------------------------------------------------------------------------
+The two components are:
+- a Gold-layer materialized view and
+- a Databricks SQL warehouse.
+
+The materialized view keeps the dashboard aggregates automatically current as new pipeline data arrives, 
+while the SQL warehouse serves those results quickly to concurrent business users. 
+
+The serving layer must be separate from pipeline compute so BI workloads do not contend with ingestion and transformation jobs, 
+ensuring both reliable pipeline execution and fast dashboard performance.
+1.6---------------------------------------------------------------------
+All analytical queries are enabled by a dimensional (star schema) model in the Gold layer, where centralized fact tables (sales, returns) connect to shared conformed dimensions (customer, product, vendor, region, date) through keys, allowing consistent, cross-domain analysis from a single query.
+
+All tables connect through shared keys:
+![Image-image.png](https://cdn.enqurious.com/images/16f5865c-dea6-46d5-bc28-e845056cef8c_image.webp)
+
+And similarly: 
+fact_returns joins the same dimensions
+
+Note: This is what enables cross-domain analysis.
+
+1. Core Design Principle
+All analytical questions are answered from fact tables, which are enriched by joining to shared dimensions.
+
+This ensures:
+- consistency across queries
+- no duplication of logic
+- a single version of truth
+
+Dimension Tables (Shared Across All Queries)
+
+These represent the business entities:
+
+Dimensions
+
+dim_customer
+- customer_id (surrogate key)
+- segment
+- region
+- attributes
+
+dim_product
+- product_id
+- category
+- brand
+
+dim_vendor
+- vendor_id
+- supplier_details
+
+dim_region
+- region_id
+- region_name
+
+dim_date
+- date_id
+- day, month, quarter, year
+1.7-----------------------------------------------------------------------------
+1. The GenAI layer must consume Gold-layer tables because they represent trusted, standardized, and business-ready data. 
+Bronze contains raw, inconsistent source data, and Silver contains intermediate transformation outputs that are not suitable for business interpretation. Gold ensures that AI-generated insights are accurate, explainable, and aligned with enterprise definitions, which is critical for audit, fraud detection, and decision-making.
+
+2. AI outputs are stored as Delta tables in the Gold/serving layer, ensuring they are auditable, reusable, and governed. 
+These outputs are accessed through Databricks SQL dashboards, Genie interfaces, and workflow-driven reporting pipelines, enabling Finance, Returns, and Merchandising teams to consume AI-generated insights in a business-friendly format.
+
+3. The Databricks feature is Genie Space, which enables natural language querying over governed datasets. 
+For Genie to produce reliable responses, the Gold layer must provide a well-structured semantic model with conformed dimensions, clearly defined fact tables, business-friendly naming, and pre-aggregated metrics. This ensures that natural language queries are translated into accurate SQL over trusted data.
+
+Final Summary
+
+The GenAI layer consumes curated Gold datasets to ensure all outputs are grounded in trusted, reconciled data. 
+It generates explanations, fraud investigation briefs, and natural language query responses, which are stored as governed Delta tables and served via dashboards, workflows, and Genie. 
+Genie enables natural language BI, provided the Gold layer delivers a clean, consistent semantic model.
+--------------------------------------------------------------------------------------------------------

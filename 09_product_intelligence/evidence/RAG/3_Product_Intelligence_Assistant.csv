@@ -1,0 +1,34 @@
+query_timestamp,user_question,response_preview,num_results_retrieved,retrieved_docs_preview,model_used,embedding_model
+2026-03-25T08:42:46.104Z,Which product categories have the best sales performance and lowest return rates?,"**Best‑selling categories (with 0 % return rate)**  
+
+| Category | Product | Total Sales | Return Rate |
+|----------|---------|-------------|---------",10,"[""Product: 2(x)ist Men's 3-pack Essential No-show Trunk\n    Category: Clothing,Clothing, Shoes & Jewelry,Men,Underwear,Trunks, Subcategory: None\n    Brand: Calvin Klein, Manufacturer: 2(x)ist\n    V",databricks-gpt-oss-20b,all-MiniLM-L6-v2
+2026-03-25T08:42:41.522Z,What are the top 5 products by profit margin and which categories do they belong to?,"**Top 5 products by profit margin**
+
+| Rank | Product | Profit Margin | Category (from the document) |
+|------|---------|---------------|-------------",10,"[""Product: Tooloud It's All Fun and Games - Wiener Dark Hoodie Sweatshirt\n    Category: Novelty,Hoodies,Novelty & More,Women,Clothing, Shoes & Jewelry,Clothing, Subcategory: None\n    Brand: Calvin K",databricks-gpt-oss-20b,all-MiniLM-L6-v2
+2026-03-25T08:42:37.207Z,What products are available in all regions versus only single regions?,"**Products available only in a single region**
+
+| Product | Regional availability |
+|---------|-----------------------|
+| Ugg Australia Airehart Women",10,"[""Product: Ugg Australia Airehart Women Us 9 Brown Snow Boot\n    Category: Shoes,Clothing,Women's Shoes,All Women's Shoes, Subcategory: None\n    Brand: Chaco, Manufacturer: None\n    Vendor: Seaborn",databricks-gpt-oss-20b,all-MiniLM-L6-v2
+2026-03-25T08:42:33.306Z,Which vendors have the highest return rates and what products are affected?,"All vendors in the current data set have a **0.0 % return rate** (no returns recorded).  
+Because every product shows a 0 % return rate, no vendor sta",10,"[""Product: Work Master Stg-022504-3p-085 Work Boots,steel Toe,6in,peanut,8-1/2,pr\n    Category: Home Improvement,Work Safety Clothing and Equipment,Men's Work & Safety Shoes, Subcategory: None\n    B",databricks-gpt-oss-20b,all-MiniLM-L6-v2
+2026-03-25T08:42:24.263Z,Which products are slow-moving in the last 90 days?,"All products listed in the retrieved documents are identified as slow‑moving with no sales in the last 90 days:
+
+| Product |
+|---------|
+| Tooloud Mot",10,"[""Product: Tooloud Mother - Periodic Table Adult Fleece 64 Scarf\n    Category: Scarves,Novelty,Accessories,Novelty & More,Women,Clothing, Shoes & Jewelry,Clothing, Subcategory: None\n    Brand: Calvi",databricks-gpt-oss-20b,all-MiniLM-L6-v2
+2026-03-25T03:52:56.602Z,What are the top products by profit margin?,"**Top‑margin products (Last 90 days)**  
+
+| Rank | Product | Margin | Profit | Units sold | Notes |
+|------|---------|--------|--------|------------|-",10,null,databricks-gpt-oss-20b,null
+2026-03-25T03:52:51.618Z,Which vendors have the highest return rates?,"**Answer**
+
+- **Vendor with the highest return rate:** **Global Vendor (USA)** – 28.8 % average return rate across the 10 products examined.
+
+**Key in",10,null,databricks-gpt-oss-20b,null
+2026-03-25T03:52:21.293Z,Which products are slow-moving in the last 90 days?,"**1. Direct answer – Slow‑moving items (last 90 days)**  
+
+| Product | Units sold | Days since last sale | Return rate |
+|---------|------------|-----",10,null,databricks-gpt-oss-20b,null

@@ -1,0 +1,12 @@
+1. Where did those failed records go, and how did you make sure they did not disappear silently?
+Failed records went to a silver_quality_violations quarantine table that captures every dropped record with its violation reason, table name, and original data before the drop occurs, using a dual-path pattern (quality-passing records → silver tables, quality-failing records → violations table).
+Expectations framework metrics automatically track counts in the pipeline event log, but the quarantine table gives the finance team immediate self-service access to review all 70 rejected records with full context—no engineer needed.
+
+2. Where did the clean records go? Are both outcomes physically stored and queryable?
+Clean records went to their respective Silver tables (silver_customers, silver_orders, silver_transactions, etc.) as Delta tables in Unity Catalog—fully materialized, queryable, and ready for downstream Gold layer consumption.
+Yes, both outcomes are physically stored: clean records in Silver tables, failed records in the quarantine table—both are persisted Delta tables that finance and analysts can query directly without engineering intervention.
+
+3.Walk us through your approach and show the relevant code for any one table from your pipeline?
+Approach: Lines 41-106 show silver_customers using stacked @dp.expect_or_drop decorators (line 46) that automatically split the data flow—clean records (row_num=1) write to the Silver table, while 374 duplicate records are dropped and tracked in expectations metrics, giving finance immediate access to the clean 374 unique customers while engineers can query the event log for violation analysis.
+
+Key Pattern: The @dp.expect_or_drop("no_duplicates", "row_num = 1") decorator on line 46 physically removes duplicates before materialization, while @dp.expect() decorators (lines 44-45) log violations as warnings without blocking records—both outcomes are queryable (Silver table for clean data, event log for violations).
